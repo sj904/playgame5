@@ -6,6 +6,7 @@ class Game2048 {
         this.gameOver = false;
         this.gameWon = false;
         this.keepPlaying = false;
+        this.selectedTile = null;
         this.tileContainer = document.getElementById('tile-container');
         this.scoreElement = document.getElementById('score');
         this.bestScoreElement = document.getElementById('best-score');
@@ -34,6 +35,7 @@ class Game2048 {
         this.gameOver = false;
         this.gameWon = false;
         this.keepPlaying = false;
+        this.selectedTile = null;
         
         this.updateScore();
         this.hideGameMessage();
@@ -89,13 +91,48 @@ class Game2048 {
         tileElement.className = `tile tile-${tile.value}`;
         tileElement.textContent = tile.value;
         tileElement.id = `tile-${tile.row}-${tile.col}`;
+        tileElement.dataset.row = tile.row;
+        tileElement.dataset.col = tile.col;
         
         if (isNew) {
             tileElement.classList.add('tile-new');
         }
         
+        if (this.selectedTile && 
+            this.selectedTile.row === tile.row && 
+            this.selectedTile.col === tile.col) {
+            tileElement.classList.add('tile-selected');
+        }
+        
+        tileElement.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.selectTile(tile.row, tile.col);
+        });
+        
         this.positionTile(tileElement, tile.row, tile.col);
         this.tileContainer.appendChild(tileElement);
+    }
+    
+    selectTile(row, col) {
+        const tile = this.grid[row][col];
+        if (!tile) return;
+        
+        const allTiles = this.tileContainer.querySelectorAll('.tile');
+        allTiles.forEach(t => {
+            t.classList.remove('tile-selected');
+        });
+        
+        if (this.selectedTile && 
+            this.selectedTile.row === row && 
+            this.selectedTile.col === col) {
+            this.selectedTile = null;
+        } else {
+            this.selectedTile = { row, col };
+            const tileElement = document.getElementById(`tile-${row}-${col}`);
+            if (tileElement) {
+                tileElement.classList.add('tile-selected');
+            }
+        }
     }
     
     positionTile(element, row, col) {
@@ -124,32 +161,23 @@ class Game2048 {
         
         e.preventDefault();
         
-        if (this.move(direction)) {
-            this.addRandomTile();
-            
-            if (this.isGameWon() && !this.keepPlaying) {
-                this.gameWon = true;
-                this.showGameMessage('你赢了！', false);
-            } else if (this.isGameOver()) {
-                this.gameOver = true;
-                this.showGameMessage('游戏结束！', true);
+        if (this.selectedTile) {
+            if (this.moveSelectedTile(direction)) {
+                this.addRandomTile();
+                
+                if (this.isGameWon() && !this.keepPlaying) {
+                    this.gameWon = true;
+                    this.showGameMessage('你赢了！', false);
+                } else if (this.isGameOver()) {
+                    this.gameOver = true;
+                    this.showGameMessage('游戏结束！', true);
+                }
             }
         }
     }
     
-    move(direction) {
-        let moved = false;
-        const mergedTiles = [];
-        
-        this.clearTileElements();
-        
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
-                if (this.grid[i][j]) {
-                    this.grid[i][j].merged = false;
-                }
-            }
-        }
+    moveSelectedTile(direction) {
+        if (!this.selectedTile) return false;
         
         const vectors = {
             'up': { row: -1, col: 0 },
@@ -159,99 +187,57 @@ class Game2048 {
         };
         
         const vector = vectors[direction];
-        const traversals = this.buildTraversals(direction);
+        const { row, col } = this.selectedTile;
+        const tile = this.grid[row][col];
         
-        traversals.rows.forEach(row => {
-            traversals.cols.forEach(col => {
-                const tile = this.grid[row][col];
-                if (tile) {
-                    const positions = this.findFarthestPosition(row, col, vector);
-                    const next = this.grid[positions.next.row] ? this.grid[positions.next.row][positions.next.col] : null;
-                    
-                    if (next && next.value === tile.value && !next.merged) {
-                        const mergedValue = tile.value * 2;
-                        const merged = {
-                            value: mergedValue,
-                            row: positions.next.row,
-                            col: positions.next.col,
-                            merged: true
-                        };
-                        
-                        this.grid[row][col] = null;
-                        this.grid[positions.next.row][positions.next.col] = merged;
-                        
-                        this.score += mergedValue;
-                        this.updateScore();
-                        
-                        mergedTiles.push(merged);
-                        moved = true;
-                    } else {
-                        this.moveTile(tile, positions.farthest.row, positions.farthest.col);
-                        if (row !== positions.farthest.row || col !== positions.farthest.col) {
-                            moved = true;
-                        }
-                    }
-                }
-            });
-        });
+        if (!tile) return false;
         
-        this.renderTiles(mergedTiles);
-        return moved;
-    }
-    
-    buildTraversals(direction) {
-        const traversals = {
-            rows: [],
-            cols: []
+        let newRow = row + vector.row;
+        let newCol = col + vector.col;
+        
+        if (!this.isWithinBounds(newRow, newCol)) return false;
+        
+        const targetTile = this.grid[newRow][newCol];
+        
+        if (targetTile) {
+            if (targetTile.value === tile.value) {
+                const mergedValue = tile.value * 2;
+                
+                this.grid[row][col] = null;
+                this.grid[newRow][newCol] = {
+                    value: mergedValue,
+                    row: newRow,
+                    col: newCol,
+                    merged: true
+                };
+                
+                this.score += mergedValue;
+                this.updateScore();
+                
+                this.selectedTile = { row: newRow, col: newCol };
+                this.renderTiles([this.grid[newRow][newCol]]);
+                
+                return true;
+            }
+            return false;
+        }
+        
+        this.grid[row][col] = null;
+        this.grid[newRow][newCol] = {
+            value: tile.value,
+            row: newRow,
+            col: newCol,
+            merged: false
         };
         
-        for (let i = 0; i < 4; i++) {
-            traversals.rows.push(i);
-            traversals.cols.push(i);
-        }
+        this.selectedTile = { row: newRow, col: newCol };
+        this.renderTiles([]);
         
-        if (direction === 'right') {
-            traversals.cols.reverse();
-        }
-        
-        if (direction === 'down') {
-            traversals.rows.reverse();
-        }
-        
-        return traversals;
-    }
-    
-    findFarthestPosition(row, col, vector) {
-        let previous;
-        
-        do {
-            previous = { row, col };
-            row += vector.row;
-            col += vector.col;
-        } while (this.isWithinBounds(row, col) && !this.grid[row][col]);
-        
-        return {
-            farthest: previous,
-            next: { row, col }
-        };
+        return true;
     }
     
     isWithinBounds(row, col) {
         return row >= 0 && row < 4 && col >= 0 && col < 4;
-    }
-    
-    moveTile(tile, newRow, newCol) {
-        this.grid[tile.row][tile.col] = null;
-        this.grid[newRow][newCol] = tile;
-        tile.row = newRow;
-        tile.col = newCol;
-    }
-    
-    clearTileElements() {
-        const tiles = this.tileContainer.querySelectorAll('.tile');
-        tiles.forEach(tile => {
-            tile.style.zIndex = '5';
-        });
     }
     
     renderTiles(mergedTiles) {
@@ -291,7 +277,7 @@ class Game2048 {
     isGameWon() {
         for (let i = 0; i < 4; i++) {
             for (let j = 0; j < 4; j++) {
-                if (this.grid[i][j] && this.grid[i][j].value === 1024) {
+                if (this.grid[i][j] && this.grid[i][j].value === 2048) {
                     return true;
                 }
             }

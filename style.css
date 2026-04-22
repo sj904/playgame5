@@ -196,6 +196,19 @@ body {
     box-shadow: 0 0 30px 10px rgba(243, 215, 116, 0.47619);
 }
 
+.tile-2048 {
+    background-color: #edc22e;
+    color: white;
+    font-size: 20px;
+    box-shadow: 0 0 30px 10px rgba(243, 215, 116, 0.55556);
+}
+
+.tile-selected {
+    box-shadow: 0 0 0 4px #f2b179, 0 0 20px rgba(242, 177, 121, 0.5);
+    z-index: 20 !important;
+    transform: scale(1.05);
+}
+
 .tile-new {
     animation: appear 0.2s ease-in-out;
 }
@@ -290,6 +303,10 @@ body {
     
     .tile-1024 {
         font-size: 16px;
+    }
+    
+    .tile-2048 {
+        font-size: 14px;
     }
     
     .message-text {
