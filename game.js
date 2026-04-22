@@ -7,6 +7,8 @@ class Game2048 {
         this.gameWon = false;
         this.keepPlaying = false;
         this.selectedTile = null;
+        this.gridSize = 8;
+        this.initialTileCount = 50;
         this.tileContainer = document.getElementById('tile-container');
         this.scoreElement = document.getElementById('score');
         this.bestScoreElement = document.getElementById('best-score');
@@ -41,15 +43,16 @@ class Game2048 {
         this.hideGameMessage();
         this.tileContainer.innerHTML = '';
         
-        this.addRandomTile();
-        this.addRandomTile();
+        for (let i = 0; i < this.initialTileCount; i++) {
+            this.addRandomTile();
+        }
     }
     
     createEmptyGrid() {
         const grid = [];
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < this.gridSize; i++) {
             grid.push([]);
-            for (let j = 0; j < 4; j++) {
+            for (let j = 0; j < this.gridSize; j++) {
                 grid[i].push(null);
             }
         }
@@ -58,8 +61,8 @@ class Game2048 {
     
     getEmptyCells() {
         const cells = [];
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
+        for (let i = 0; i < this.gridSize; i++) {
+            for (let j = 0; j < this.gridSize; j++) {
                 if (!this.grid[i][j]) {
                     cells.push({ row: i, col: j });
                 }
@@ -73,7 +76,15 @@ class Game2048 {
         if (emptyCells.length === 0) return false;
         
         const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-        const value = Math.random() < 0.9 ? 2 : 4;
+        const randomValue = Math.random();
+        let value;
+        if (randomValue < 0.6) {
+            value = 2;
+        } else if (randomValue < 0.9) {
+            value = 4;
+        } else {
+            value = 8;
+        }
         
         this.grid[randomCell.row][randomCell.col] = {
             value: value,
@@ -137,8 +148,8 @@ class Game2048 {
     
     positionTile(element, row, col) {
         const boardSize = this.tileContainer.offsetWidth;
-        const cellSize = (boardSize - 15 * 5) / 4;
-        const gapSize = 15;
+        const cellSize = (boardSize - 10 * 9) / this.gridSize;
+        const gapSize = 10;
         
         element.style.width = `${cellSize}px`;
         element.style.height = `${cellSize}px`;
@@ -163,8 +174,6 @@ class Game2048 {
         
         if (this.selectedTile) {
             if (this.moveSelectedTile(direction)) {
-                this.addRandomTile();
-                
                 if (this.isGameWon() && !this.keepPlaying) {
                     this.gameWon = true;
                     this.showGameMessage('你赢了！', false);
@@ -217,6 +226,8 @@ class Game2048 {
                 this.selectedTile = { row: newRow, col: newCol };
                 this.renderTiles([this.grid[newRow][newCol]]);
                 
+                this.addRandomTile();
+                
                 return true;
             }
             return false;
@@ -237,14 +248,14 @@ class Game2048 {
     }
     
     isWithinBounds(row, col) {
-        return row >= 0 && row < 4 && col >= 0 && col < 4;
+        return row >= 0 && row < this.gridSize && col >= 0 && col < this.gridSize;
     }
     
     renderTiles(mergedTiles) {
         this.tileContainer.innerHTML = '';
         
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
+        for (let i = 0; i < this.gridSize; i++) {
+            for (let j = 0; j < this.gridSize; j++) {
                 if (this.grid[i][j]) {
                     const isMerged = mergedTiles.some(t => 
                         t.row === i && t.col === j && t.value === this.grid[i][j].value
@@ -275,8 +286,8 @@ class Game2048 {
     }
     
     isGameWon() {
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
+        for (let i = 0; i < this.gridSize; i++) {
+            for (let j = 0; j < this.gridSize; j++) {
                 if (this.grid[i][j] && this.grid[i][j].value === 2048) {
                     return true;
                 }
@@ -290,16 +301,16 @@ class Game2048 {
             return false;
         }
         
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
+        for (let i = 0; i < this.gridSize; i++) {
+            for (let j = 0; j < this.gridSize; j++) {
                 const tile = this.grid[i][j];
                 if (!tile) continue;
                 
-                if (j < 3 && this.grid[i][j + 1] && this.grid[i][j + 1].value === tile.value) {
+                if (j < this.gridSize - 1 && this.grid[i][j + 1] && this.grid[i][j + 1].value === tile.value) {
                     return false;
                 }
                 
-                if (i < 3 && this.grid[i + 1][j] && this.grid[i + 1][j].value === tile.value) {
+                if (i < this.gridSize - 1 && this.grid[i + 1][j] && this.grid[i + 1][j].value === tile.value) {
                     return false;
                 }
             }

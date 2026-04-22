@@ -16,7 +16,7 @@ body {
 
 .game-container {
     width: 100%;
-    max-width: 500px;
+    max-width: 700px;
 }
 
 .game-header {
@@ -98,9 +98,9 @@ body {
 
 .grid-container {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: repeat(4, 1fr);
-    gap: 15px;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    gap: 10px;
 }
 
 .grid-row {
@@ -269,6 +269,22 @@ body {
     margin-bottom: 20px;
 }
 
+.tile-2, .tile-4, .tile-8, .tile-16, .tile-32, .tile-64 {
+    font-size: 24px;
+}
+
+.tile-128, .tile-256, .tile-512 {
+    font-size: 20px;
+}
+
+.tile-1024 {
+    font-size: 18px;
+}
+
+.tile-2048 {
+    font-size: 16px;
+}
+
 @media (max-width: 520px) {
     .game-header h1 {
         font-size: 36px;
@@ -294,19 +310,19 @@ body {
     }
     
     .tile-2, .tile-4, .tile-8, .tile-16, .tile-32, .tile-64 {
-        font-size: 24px;
+        font-size: 18px;
     }
     
     .tile-128, .tile-256, .tile-512 {
-        font-size: 20px;
+        font-size: 14px;
     }
     
     .tile-1024 {
-        font-size: 16px;
+        font-size: 12px;
     }
     
     .tile-2048 {
-        font-size: 14px;
+        font-size: 10px;
     }
     
     .message-text {
